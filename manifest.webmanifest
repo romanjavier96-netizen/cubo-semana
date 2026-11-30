@@ -1,0 +1,4 @@
+{ "name": "Mi Semana de Contenido · Cubo Creativo", "short_name": "Mi Semana", "lang": "es-MX", "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#F5F3FF", "theme_color": "#6C4CF5",
+  "description": "Arma la semana de contenido de tu negocio: Reels, carruseles, historias y copys.",
+  "icons": [ { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

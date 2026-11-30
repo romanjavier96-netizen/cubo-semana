@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cubo Creativo · Tu semana de contenido lista, para tu tipo de negocio</title>
+<meta name="description" content="Sistema de contenido para PyMEs de Teloloapan y el Norte de Guerrero: app, plantillas de IA y acompañamiento. O que Cubo Creativo lo haga por ti.">
+<meta name="theme-color" content="#6C4CF5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="cube.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+.sec-t{margin:28px 0 6px}
+.feat{display:grid;gap:12px}@media(min-width:700px){.feat{grid-template-columns:repeat(3,1fr)}}
+.feat .card{margin:0}.feat .em{font-size:30px}
+.plans{display:grid;gap:14px}@media(min-width:760px){.plans{grid-template-columns:1fr 1fr}}
+.plan{margin:0;display:flex;flex-direction:column;border-width:2px}
+.plan.a{border-color:var(--violet)}.plan.b{border-color:var(--coral)}
+.price{font-size:34px;font-weight:900;line-height:1;margin:8px 0 2px}
+.price s{font-size:18px;color:var(--ink2);font-weight:700;margin-left:6px}
+.tag{display:inline-block;align-self:flex-start;background:var(--sun);color:var(--ink);font-weight:900;font-size:12px;border-radius:999px;padding:3px 10px}
+.list{list-style:none;padding:0;margin:8px 0}.list li{padding:5px 0 5px 26px;position:relative;font-size:15px}
+.list.yes li::before{content:"✔";position:absolute;left:2px;color:var(--teal);font-weight:900}
+.list.no li::before{content:"✖";position:absolute;left:3px;color:#C9363B;font-weight:900}
+.plan .btn{margin-top:auto}
+.steps{counter-reset:s;display:grid;gap:10px}@media(min-width:700px){.steps{grid-template-columns:repeat(3,1fr)}}
+.steps .card{margin:0;position:relative;padding-left:56px}
+.steps .card::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--violet);color:#fff;display:grid;place-items:center;font-weight:900}
+details.faq{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+details.faq summary{font-weight:800;cursor:pointer}
+.reto{background:linear-gradient(135deg,#12B5A6,#3BA7F5);color:#fff;border-radius:22px;padding:20px;margin:16px 0;box-shadow:var(--shadow)}
+.reto h2{color:#fff}.reto .btn{background:#fff;color:var(--ink)}
+.warn{background:#FFF1F1;border:1px dashed #FF5A5F;border-radius:12px;padding:8px 10px;font-size:13px;margin-top:8px;color:#9B1C20}
+.giros{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+</head>
+<body>
+<header class="top"><div class="tin">
+  <a class="brand" href="oferta.html"><img class="cube" src="cube.svg" alt=""><span><b id="o-marca">Cubo Creativo</b><small id="o-lema" class="hide-sm">Marketing para negocios que se mueven</small></span></a>
+  <nav style="display:flex;margin-left:auto"><a href="index.html" class="btn sm pri" data-testid="o-app">Probar la app</a></nav>
+</div></header>
+<main class="wrap" id="oferta" style="padding-bottom:40px"></main>
+<script src="config.js"></script>
+<script src="js/banks.js"></script>
+<script src="js/oferta.js"></script>
+</body>
+</html>
