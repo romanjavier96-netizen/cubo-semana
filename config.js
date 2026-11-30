@@ -10,7 +10,7 @@ window.CUBO_CONFIG = {
 
   /* WhatsApp de contacto: SOLO dígitos con lada de país, ej. "5217331234567".
      Déjalo vacío ("") hasta que pongas tu número real: el botón mostrará un aviso. */
-  whatsapp: "",
+  whatsapp: "527361068691",
 
   /* Enlaces opcionales (déjalos "" si no los tienes) */
   facebook: "",      // ej. "https://www.facebook.com/tu-pagina"
