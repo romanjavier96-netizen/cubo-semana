@@ -153,3 +153,27 @@ footer.ft{text-align:center;font-size:12px;color:var(--ink2);margin:24px 0 8px}
 .btn{white-space:nowrap}
 @media (max-width:420px){.brand small.hide-sm{display:none}}
 .top nav a span{margin-right:4px}
+/* Plan de Publicidad */
+.cday{border:1px solid var(--line);border-radius:14px;margin:8px 0;background:#fff;overflow:hidden}
+.cday>summary{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer}
+.cday>summary::-webkit-details-marker{display:none}
+.cday .cdn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;height:48px;border-radius:12px;background:#EFEAFF;color:var(--violet);line-height:1}
+.cday .cdn b{font-size:18px}.cday .cdn small{font-size:11px;font-weight:800;text-transform:uppercase}
+.cday.done .cdn{background:#DDF7F3;color:#0B7F74}
+.cday .hk{display:block;font-weight:800;margin-top:6px;overflow-wrap:anywhere}
+.cday .cbd{padding:0 12px 12px;border-top:1px dashed var(--line)}
+.cday[open]>summary{background:#FAF8FF}
+.chip.boost{background:#FFF1C9;color:#8A5A00}.chip.okc{background:#DDF7F3;color:#0B7F74}
+.boostbox{margin-top:10px}
+.rtab{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+.rtab th,.rtab td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.rtab th{font-size:12px;color:var(--ink2)}
+.rtab .in{min-height:36px;padding:4px 8px;width:100%;min-width:70px}
+.rtab tr.hint td{font-size:12px;color:var(--ink2);border-bottom:2px solid var(--line);padding-top:0}
+.rtab tr.hint td:empty{display:none}
+.rtab tr.tot td{font-weight:800}
+.bnav a{min-width:56px;padding:6px 4px}
+.chip[hidden]{display:none}
+.hints{margin:10px 0 0;padding-left:18px}.hints:empty{display:none}.hints li{margin:4px 0}
+.top nav a{white-space:nowrap}
+@media (min-width:760px){.top nav a{padding:8px 9px;font-size:13.5px}.top .brand{white-space:nowrap}}

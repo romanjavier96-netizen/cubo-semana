@@ -22,7 +22,7 @@ function download(name, text) { var a = document.createElement("a"); a.href = UR
 function slug(s) { return String(s || "negocio").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase().replace(/^-|-$/g, ""); }
 
 /* ---------- navegación ---------- */
-var NAV = [["#/", "🏠", "Inicio"], ["#/semana", "🗓️", "Mi semana"], ["#/plantillas", "🤖", "Plantillas IA"], ["#/fechas", "📅", "Fechas"]];
+var NAV = [["#/", "🏠", "Inicio"], ["#/semana", "🗓️", "Mi semana"], ["#/plantillas", "🤖", "Plantillas IA"], ["#/fechas", "📅", "Fechas"], ["#/campana", "📣", "Publicidad"]];
 function navHtml(cur) { return NAV.map(function (n) { return '<a href="' + n[0] + '" class="' + (cur === n[0] ? "on" : "") + '" data-testid="nav-' + n[0].slice(2) + '"><span>' + n[1] + "</span>" + n[2] + "</a>"; }).join(""); }
 function route() {
   var h = location.hash || "#/", app = $("#app");
@@ -34,6 +34,7 @@ function route() {
   else if (base === "#/semana") app.innerHTML = weekView();
   else if (base === "#/plantillas") app.innerHTML = skillsView();
   else if (base === "#/fechas") app.innerHTML = fechasView();
+  else if (base === "#/campana") app.innerHTML = campView();
   else app.innerHTML = homeView();
   bind(base);
   window.scrollTo(0, 0);
@@ -239,6 +240,8 @@ function fechasView() {
 /* ---------- eventos ---------- */
 function bind(base) {
   var app = $("#app");
+  if (base === "#/campana") { campBind(); return; }
+  app.oninput = null;
   app.onclick = function (e) {
     var t = e.target.closest("[data-act]"); if (!t || t.tagName === "SELECT" || (t.tagName === "INPUT")) return;
     var a = t.dataset.act, i = +t.dataset.i, b = biz();
@@ -296,7 +299,146 @@ function bind(base) {
     var p = d.split("-"); V.cal = { y: +p[0], m: +p[1] - 1 }; save(); rerender(); toast("Fecha agregada 📍");
   };
 }
-window.CS = { state: function () { return S; }, view: V, buildPrint: buildPrint };
+
+/* ---------- plan de publicidad (campaña de 4 semanas) ---------- */
+var CP = window.Campana, CC = window.CampanaCubo;
+var SITE = CFG.sitio || "https://romanjavier96-netizen.github.io/cubo-semana/";
+var FMT_EMO = { Reel: "🎬", Carrusel: "🖼️", Post: "✍️", Historias: "📱" };
+function campLinks(s) { return String(s == null ? "" : s).replace(/\{OFERTA\}/g, SITE + "oferta.html").replace(/\{APP\}/g, SITE).replace(/\{WA\}/g, CFG.whatsapp ? "https://wa.me/" + CFG.whatsapp : "[tu WhatsApp]"); }
+function mxs(n) { return "$" + Math.round(+n || 0).toLocaleString("es-MX"); }
+function mxn(n) { return "$" + Math.round(+n || 0).toLocaleString("es-MX") + " MXN"; }
+function campId() { var id = V.campBiz; if (id === "__cubo" || S.negocios.some(function (x) { return x.id === id; })) return id; var b = biz(); return b ? b.id : "__cubo"; }
+function campPlan(id) { return CP.plan(id === "__cubo" ? null : S.negocios.filter(function (x) { return x.id === id; })[0]); }
+function campState(id) {
+  S.camp = S.camp || {};
+  var c = S.camp[id] || (S.camp[id] = { presu: 50, inicio: E.mondayOf(), check: {}, pub: {}, boost: {}, res: [{}, {}, {}, {}], calc: {} });
+  if (!c.res) c.res = [{}, {}, {}, {}]; if (!c.calc) c.calc = {};
+  return c;
+}
+function campDate(c, i) { return E.fmtDate(Fx.iso(Fx.addDays(Fx.parse(c.inicio || E.mondayOf()), i))); }
+function guionRow(g) { return g.length >= 4 ? { t: g[0], esc: g[1], txt: g[2], voz: g[3] } : { t: g[0], esc: g[1], txt: "", voz: g[2] }; }
+function campBody(d) {
+  var h = "";
+  if (d.guion) h += '<div class="small muted">🎬 Guion del Reel (vertical 9:16)</div>' + d.guion.map(function (g) { var r = guionRow(g); return '<div class="scene"><span class="t">' + esc(r.t) + "</span><div>" + (r.txt ? "<b>🔤 " + esc(campLinks(r.txt)) + "</b><br>" : "") + '<span class="small">🎥 ' + esc(r.esc) + "</span>" + (r.voz ? '<br><span class="small muted">🗣️ ' + esc(r.voz) + "</span>" : "") + "</div></div>"; }).join("");
+  if (d.slides) h += '<div class="slides">' + d.slides.map(function (s, k) { return '<div class="slide"><span class="n">' + (k + 1) + "/" + d.slides.length + "</span><b>" + esc(campLinks(s[0])) + "</b><p>" + esc(campLinks(s[1])) + "</p></div>"; }).join("") + "</div>";
+  if (d.historias) h += '<div class="stories">' + d.historias.map(function (s, k) { return '<div class="story"><span class="k">' + (k + 1) + " · " + esc(s[0]) + "</span><span>" + esc(campLinks(s[1])) + '</span><span class="s">' + esc(campLinks(s[2] || "")) + "</span></div>"; }).join("") + "</div>";
+  if (d.copy) h += '<div class="small muted" style="margin-top:8px">✍️ Texto de la publicación</div><div class="copy">' + esc(campLinks(d.copy)) + "</div>";
+  return h;
+}
+function campDayText(P, c, d, i) {
+  var L = ["*Día " + (i + 1) + " · " + CP.DIAS[i % 7] + " " + campDate(c, i) + " · " + d.fmt + "* (" + d.meta + ")" + (d.boost ? " 💰 PROMOCIONAR" : ""), "🎯 Objetivo: " + (d.objetivo || P.semanas[Math.floor(i / 7)].objetivo), "🪝 Gancho: " + d.gancho];
+  if (d.guion) { L.push("🎬 Guion:"); d.guion.forEach(function (g) { var r = guionRow(g); L.push("• " + r.t + " — Escena: " + r.esc + (r.txt ? " | Texto en pantalla: " + r.txt : "") + (r.voz ? " | Voz: " + r.voz : "")); }); }
+  if (d.slides) { L.push("🖼️ Carrusel:"); d.slides.forEach(function (s, k) { L.push((k + 1) + ". " + s[0] + " — " + s[1]); }); }
+  if (d.historias) { L.push("📱 Historias:"); d.historias.forEach(function (s, k) { L.push((k + 1) + ". [" + s[0] + "] " + s[1] + (s[2] && s[2] !== "—" ? " (" + s[2] + ")" : "")); }); }
+  if (d.copy) L.push("✍️ Texto:", d.copy);
+  if (d.cta) L.push("👉 CTA: " + d.cta);
+  if (d.boost) L.push("💰 Promocionar " + d.boost.dias + " días · Objetivo: " + d.boost.obj + " · Sugerido: " + d.boost.dias + " × " + mxn(c.presu) + " = " + mxn(d.boost.dias * c.presu) + (d.boost.nota ? " · " + d.boost.nota : ""));
+  return campLinks(L.join("\n"));
+}
+function campText(P, c) {
+  var A = P.audiencia, L = ["📣 *Plan de Publicidad 4 semanas — " + P.nombre + "*", "Inicio: " + campDate(c, 0) + " · Presupuesto sugerido: " + mxn(c.presu) + "/día (" + mxn(c.presu * 28) + " en 4 semanas)", "", "👥 Público sugerido: " + A.ubicacion + " · " + A.edad + " · " + A.genero, "Intereses: " + A.intereses.join(", "), ""];
+  P.semanas.forEach(function (s, w) { L.push("━━━ SEMANA " + s.n + " · " + s.meta.toUpperCase() + ": " + s.titulo + " ━━━", "Objetivo: " + s.objetivo, ""); P.dias.slice(w * 7, w * 7 + 7).forEach(function (d, k) { L.push(campDayText(P, c, d, w * 7 + k), ""); }); });
+  L.push("📏 Reglas de decisión:"); CP.REGLAS.forEach(function (r) { L.push("• " + r); });
+  return L.join("\n");
+}
+function campView() {
+  var id = campId(), P = campPlan(id), c = campState(id), cubo = id === "__cubo";
+  var boosts = P.dias.filter(function (d) { return d.boost; }).length;
+  var h = '<div class="card"><h1 style="margin-bottom:6px">📣 Plan de Publicidad</h1><p class="muted small" style="margin-top:0">Campaña de 4 semanas para Facebook e Instagram: qué publicar cada día, qué promocionar 💰, a quién y cuánto invertir. Nada se publica ni se cobra desde aquí: tú lo subes desde Meta Business Suite.</p>' +
+    '<label class="f">Negocio<select class="in" id="campsel" data-testid="camp-biz"><option value="__cubo"' + (cubo ? " selected" : "") + ">🧊 Cubo Creativo (Ejemplo de agencia)</option>" + S.negocios.map(function (x) { return '<option value="' + x.id + '"' + (x.id === id ? " selected" : "") + ">" + esc(x.nombre) + "</option>"; }).join("") + "</select></label>" +
+    (S.negocios.length ? "" : '<p class="small muted">💡 <a href="#/nuevo">Agrega tu negocio</a> y aquí te sale tu propia campaña según tu giro y tu ciudad.</p>') +
+    '<div class="stats"><div class="stat"><b data-testid="camp-pub">0/28</b><span>publicados</span></div><div class="stat"><b data-testid="camp-boost">0/' + boosts + '</b><span>promocionados</span></div><div class="stat"><b data-testid="camp-check">0/' + CP.CHECK.length + "</b><span>pasos listos</span></div></div>" +
+    '<div class="actions"><button class="btn coral sm" data-act="campcopy" data-testid="camp-copy">📋 Copiar plan completo</button><button class="btn teal sm" data-act="campdl" data-testid="camp-dl">⬇️ Descargar .txt</button>' + (cubo ? '<a class="btn ghost sm" href="oferta.html">Ver la oferta ↗</a>' : "") + "</div></div>";
+  // presupuesto
+  h += '<div class="card"><h3>💰 Presupuesto sugerido</h3><label class="f">Presupuesto diario para anuncios: <b id="presuv" data-testid="budget-day">' + mxn(c.presu) + '</b><input type="range" id="presu" min="20" max="300" step="5" value="' + c.presu + '" data-testid="budget" style="width:100%;accent-color:#6C4CF5"></label>' +
+    '<div class="stats"><div class="stat"><b id="presuw">' + mxs(c.presu * 7) + '</b><span>MXN por semana</span></div><div class="stat"><b id="presut" data-testid="budget-total">' + mxs(c.presu * 28) + '</b><span>MXN en 4 semanas</span></div><div class="stat"><b>' + boosts + "</b><span>anuncios</span></div></div>" +
+    '<p class="small muted">Es una <b>sugerencia</b> para empezar, no una regla: en la región conviene arrancar con <b>$40 a $70 MXN al día</b> y subir solo lo que funcione. Cada semana hay 2 anuncios que suman 7 días, así que gastas tu presupuesto diario × 7. Meta cobra directo a tu tarjeta: pon un límite de gasto en Facturación.</p>' +
+    '<label class="f">Fecha de inicio (lunes)<input class="in" type="date" id="inicio" value="' + esc(c.inicio) + '" data-testid="camp-start"></label></div>';
+  // público
+  var A = P.audiencia;
+  h += '<div class="card"><h3>👥 Público sugerido para tus anuncios</h3><ul class="small" style="padding-left:18px;margin:0"><li><b>Ubicación:</b> ' + esc(A.ubicacion) + "</li><li><b>Edad:</b> " + esc(A.edad) + "</li><li><b>Género:</b> " + esc(A.genero) + '</li><li><b>Intereses:</b> <span data-testid="camp-int">' + A.intereses.map(esc).join(" · ") + "</span></li></ul>" + (A.nota ? '<p class="small muted">' + esc(A.nota) + "</p>" : "") +
+    '<p class="small"><b>Objetivos de Meta que usamos:</b> 💬 <b>Mensajes a WhatsApp</b> (cuando quieres que te escriban) · 🔗 <b>Tráfico</b> (visitas a tu página u oferta) · 👍 <b>Interacción</b> (reproducciones y alcance barato, para que te conozcan).</p></div>';
+  // variantes
+  h += '<div class="card"><h3>✍️ Textos para tus anuncios</h3><p class="small muted">Prueba 2 variantes en el mismo anuncio y quédate con la de menor costo por mensaje.</p>' + CP.variantes(cubo ? null : S.negocios.filter(function (x) { return x.id === id; })[0]).map(function (v, k) {
+    return '<div class="slide" style="margin:8px 0" data-testid="variant"><span class="n">' + esc(v.nombre) + "</span><b>" + esc(v.titulo) + "</b><p>" + esc(campLinks(v.texto)) + '</p><p class="small muted">Botón: ' + esc(v.boton) + '</p><button class="btn sm" data-act="campvar" data-i="' + k + '" data-testid="copy-variant-' + k + '">📋 Copiar</button></div>';
+  }).join("") + "</div>";
+  // semanas
+  P.semanas.forEach(function (s, w) {
+    h += '<div class="card" data-testid="camp-week-' + (w + 1) + '"><h2 style="margin:0 0 4px">Semana ' + s.n + " · " + esc(s.meta) + "</h2><b>" + esc(s.titulo) + '</b><p class="small muted" style="margin:4px 0 10px">🎯 ' + esc(s.objetivo) + "</p>";
+    P.dias.slice(w * 7, w * 7 + 7).forEach(function (d, k) {
+      var i = w * 7 + k, pub = !!c.pub[i], bo = !!c.boost[i];
+      h += '<details class="cday' + (pub ? " done" : "") + '" data-testid="cday-' + i + '"><summary><span class="cdn"><small>' + CP.DIAS[k].slice(0, 3) + "</small><b>" + (i + 1) + '</b></span><span style="flex:1;min-width:0"><span class="row" style="gap:6px"><span class="chip ' + d.fmt + '">' + (FMT_EMO[d.fmt] || "") + " " + d.fmt + '</span><span class="small muted">' + campDate(c, i) + "</span>" + (d.boost ? '<span class="chip boost">💰 Promocionar</span>' : "") + '<span class="chip okc"' + (pub ? "" : " hidden") + '>✅</span></span><span class="hk">' + esc(d.gancho) + "</span></span></summary><div class=\"cbd\">" +
+        '<p class="small"><b>🎯 Objetivo:</b> ' + esc(d.objetivo || s.objetivo) + "</p>" + campBody(d) + (d.cta ? '<p class="small"><b>👉 CTA:</b> ' + esc(campLinks(d.cta)) + "</p>" : "") +
+        (d.boost ? '<div class="banner boostbox"><b>💰 Promociona esta publicación</b><br>Objetivo en Meta: <b>' + esc(d.boost.obj) + "</b><br>" + d.boost.dias + " días × <span class=\"bud-day\">" + mxn(c.presu) + '</span> = <b class="bud-tot" data-days="' + d.boost.dias + '">' + mxn(d.boost.dias * c.presu) + "</b> (sugerido)" + (d.boost.nota ? '<br><span class="small">' + esc(campLinks(d.boost.nota)) + "</span>" : "") + "</div>" : "") +
+        '<div class="actions"><button class="btn sm" data-act="campday" data-i="' + i + '" data-testid="camp-copy-day">📋 Copiar día</button></div>' +
+        '<label class="pubtoggle"><input type="checkbox" data-cp="pub" data-i="' + i + '" data-testid="camp-pub-' + i + '"' + (pub ? " checked" : "") + "> Ya lo publiqué ✅</label>" +
+        (d.boost ? '<label class="pubtoggle"><input type="checkbox" data-cp="boost" data-i="' + i + '" data-testid="camp-boost-' + i + '"' + (bo ? " checked" : "") + "> Ya lo promocioné 💰</label>" : "") + "</div></details>";
+    });
+    h += "</div>";
+  });
+  // resultados
+  h += '<div class="card"><h3>📊 Mis resultados</h3><p class="small muted">Cada domingo copia de Meta Business Suite el gasto y los mensajes de la semana, y anota cuántas ventas cerraste.</p>' +
+    '<div class="grid2"><label class="f">Ganancia por venta (MXN)<input class="in" type="number" min="0" inputmode="decimal" data-calc="gan" value="' + esc(c.calc.gan || "") + '" placeholder="ej. ' + (cubo ? "299" : "150") + '" data-testid="calc-gan"></label><label class="f">De cada 10 que escriben, ¿cuántos compran?<input class="in" type="number" min="0" max="10" inputmode="decimal" data-calc="tasa" value="' + esc(c.calc.tasa || "") + '" placeholder="ej. 2" data-testid="calc-tasa"></label></div>' +
+    '<div class="banner" id="cmax" data-testid="calc-max"></div><div style="overflow-x:auto"><table class="rtab"><thead><tr><th>Semana</th><th>Gasto (MXN)</th><th>Mensajes</th><th>Ventas</th><th>Costo por mensaje</th><th>Costo por venta</th></tr></thead><tbody>' +
+    [0, 1, 2, 3].map(function (w) { var r = c.res[w] || {}; return "<tr><td><b>" + (w + 1) + "</b></td>" + ["gasto", "mensajes", "ventas"].map(function (k) { return '<td><input class="in" type="number" min="0" inputmode="decimal" data-r="' + w + '" data-k="' + k + '" value="' + esc(r[k] == null ? "" : r[k]) + '" data-testid="res-' + w + "-" + k + '"></td>'; }).join("") + '<td id="cpm' + w + '" data-testid="cpm-' + w + '">—</td><td id="cpv' + w + '" data-testid="cpv-' + w + '">—</td></tr>'; }).join("") +
+    '<tr class="tot"><td><b>Total</b></td><td id="tg">—</td><td id="tm">—</td><td id="tv">—</td><td id="tcpm" data-testid="cpm-total">—</td><td id="tcpv" data-testid="cpv-total">—</td></tr></tbody></table></div><ul class="hints small" id="hints" data-testid="hints"></ul></div>';
+  // reglas + checklist
+  h += '<div class="card"><h3>📏 Reglas para decidir cada semana</h3><ol class="small" style="padding-left:18px;margin:0">' + CP.REGLAS.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol></div>";
+  h += '<div class="card"><h3>✅ Lista para lanzar</h3>' + CP.CHECK.map(function (k) { return '<label class="pubtoggle"><input type="checkbox" data-ck="' + k[0] + '" data-testid="ck-' + k[0] + '"' + (c.check[k[0]] ? " checked" : "") + "> " + esc(k[1]) + "</label>"; }).join("") + "</div>";
+  return h + footer();
+}
+function campUpdate() {
+  var id = campId(), P = campPlan(id), c = campState(id), app = $("#app"); if (!$("#presu")) return;
+  var n = function (v) { return v === "" || v == null || isNaN(+v) ? null : +v; };
+  $('[data-testid="camp-pub"]').textContent = Object.keys(c.pub).filter(function (k) { return c.pub[k]; }).length + "/28";
+  $('[data-testid="camp-boost"]').textContent = Object.keys(c.boost).filter(function (k) { return c.boost[k] && P.dias[k] && P.dias[k].boost; }).length + "/" + P.dias.filter(function (d) { return d.boost; }).length;
+  $('[data-testid="camp-check"]').textContent = CP.CHECK.filter(function (k) { return c.check[k[0]]; }).length + "/" + CP.CHECK.length;
+  $("#presuv").textContent = mxn(c.presu); $("#presuw").textContent = mxs(c.presu * 7); $("#presut").textContent = mxs(c.presu * 28);
+  $$(".bud-day", app).forEach(function (e) { e.textContent = mxn(c.presu); });
+  $$(".bud-tot", app).forEach(function (e) { e.textContent = mxn(c.presu * +e.dataset.days); });
+  var gan = n(c.calc.gan), tasa = n(c.calc.tasa), max = gan != null && tasa != null ? gan * tasa / 10 : null;
+  $("#cmax").innerHTML = max != null ? "🧮 Lo más que puedes pagar por cada mensaje sin perder: <b>" + mxn(max) + "</b> (ganancia " + mxn(gan) + " × " + tasa + " de cada 10 compran)." : "🧮 Llena tu ganancia por venta y cuántos de cada 10 compran para calcular tu <b>costo máximo por mensaje</b>.";
+  var T = { g: 0, m: 0, v: 0, any: false }, HL = [];
+  for (var w = 0; w < 4; w++) {
+    var r = c.res[w] || {}, g = n(r.gasto), m = n(r.mensajes), v = n(r.ventas), cpm = g != null && m ? g / m : null, cpv = g != null && v ? g / v : null;
+    if (g != null) { T.g += g; T.any = true; } if (m != null) T.m += m; if (v != null) T.v += v;
+    $("#cpm" + w).textContent = cpm != null ? mxn(cpm) : "—"; $("#cpv" + w).textContent = cpv != null ? mxn(cpv) : "—";
+    var hint = "";
+    if (g != null && g > 0 && !m) hint = "⚠️ Gastaste y no hubo mensajes: cambia el gancho o la imagen antes de seguir.";
+    else if (cpm != null && max != null) hint = cpm <= max ? "✅ Costo por mensaje dentro de tu máximo: puedes subir 20–30 % el presupuesto del mejor anuncio." : "⚠️ Costo por mensaje arriba de tu máximo: pausa el peor anuncio o prueba otro gancho.";
+    if (m && v === 0) hint += (hint ? " " : "") + "💬 Llegan mensajes pero no ventas: revisa precio, rapidez de respuesta y cómo cierras por WhatsApp.";
+    if (hint) HL.push("<li><b>Semana " + (w + 1) + ":</b> " + esc(hint) + "</li>");
+  }
+  $("#hints").innerHTML = HL.join("");
+  $("#tg").textContent = T.any ? mxn(T.g) : "—"; $("#tm").textContent = T.m || "—"; $("#tv").textContent = T.v || "—";
+  $("#tcpm").textContent = T.any && T.m ? mxn(T.g / T.m) : "—"; $("#tcpv").textContent = T.any && T.v ? mxn(T.g / T.v) : "—";
+}
+function campBind() {
+  var app = $("#app");
+  app.onclick = function (e) {
+    var t = e.target.closest("[data-act]"); if (!t) return;
+    var a = t.dataset.act, id = campId(), P = campPlan(id), c = campState(id);
+    if (a === "campcopy") copy(campText(P, c), "Plan completo copiado 📋");
+    else if (a === "campdl") download("plan-publicidad-" + slug(P.nombre) + ".txt", campText(P, c));
+    else if (a === "campday") copy(campDayText(P, c, P.dias[+t.dataset.i], +t.dataset.i), "Día copiado 📋");
+    else if (a === "campvar") { var v = CP.variantes(id === "__cubo" ? null : S.negocios.filter(function (x) { return x.id === id; })[0])[+t.dataset.i]; copy(v.titulo + "\n" + campLinks(v.texto), "Texto del anuncio copiado 📋"); }
+  };
+  app.onchange = function (e) {
+    var t = e.target, id = campId(), c = campState(id);
+    if (t.id === "campsel") { V.campBiz = t.value; rerender(); return; }
+    if (t.id === "inicio") { if (t.value) { c.inicio = E.mondayOf(Fx.parse(t.value)); save(); rerender(); toast("Fechas actualizadas (inicia en lunes) 📅"); } return; }
+    if (t.dataset.cp) { c[t.dataset.cp][t.dataset.i] = t.checked; if (!t.checked) delete c[t.dataset.cp][t.dataset.i]; save(); if (t.dataset.cp === "pub") { var dd = t.closest("details"); dd.classList.toggle("done", t.checked); $(".okc", dd).hidden = !t.checked; } campUpdate(); toast(t.checked ? (t.dataset.cp === "pub" ? "✅ ¡Publicado!" : "💰 Marcado como promocionado") : "Marcado como pendiente"); return; }
+    if (t.dataset.ck) { if (t.checked) c.check[t.dataset.ck] = true; else delete c.check[t.dataset.ck]; save(); campUpdate(); }
+  };
+  app.oninput = function (e) {
+    var t = e.target, c = campState(campId());
+    if (t.id === "presu") { c.presu = +t.value; save(); campUpdate(); }
+    else if (t.dataset.r != null) { (c.res[+t.dataset.r] = c.res[+t.dataset.r] || {})[t.dataset.k] = t.value; save(); campUpdate(); }
+    else if (t.dataset.calc) { c.calc[t.dataset.calc] = t.value; save(); campUpdate(); }
+  };
+  campUpdate();
+}
+window.CS = { campText: function () { var id = campId(); return campText(campPlan(id), campState(id)); }, state: function () { return S; }, view: V, buildPrint: buildPrint };
 route();
 if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();

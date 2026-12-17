@@ -13,6 +13,7 @@ window.CUBO_CONFIG = {
   whatsapp: "527361068691",
 
   /* Enlaces opcionales (déjalos "" si no los tienes) */
+  sitio: "https://romanjavier96-netizen.github.io/cubo-semana/", // dirección pública de la app (para los enlaces del Plan de Publicidad)
   facebook: "",      // ej. "https://www.facebook.com/tu-pagina"
   instagram: "",     // ej. "https://www.instagram.com/tu-cuenta"
   mercadoPago: "",   // enlace de suscripción/cobro de Mercado Pago, si ya lo tienes
